@@ -29,25 +29,46 @@ object ConfigBuilder {
         val decoded = tryDecodeBase64(body)
         return buildFromLinks(decoded)
     }
-
     fun buildFromYaml(rawYaml: String): String {
-        val filteredLines = rawYaml.lines().filterNot { line ->
-            val t = line.trimStart()
-            t.startsWith("port:") ||
-                t.startsWith("socks-port:") ||
-                t.startsWith("mixed-port:") ||
-                t.startsWith("allow-lan:") ||
-                t.startsWith("external-controller:")
+            val topLevelDropKeys = listOf(
+                "port:",
+                "socks-port:",
+                "mixed-port:",
+                "allow-lan:",
+                "bind-address:",
+                "external-controller:",
+                "log-level:"
+            )
+            val filteredLines = rawYaml.removePrefix("\uFEFF").lines().filterNot { line ->
+                topLevelDropKeys.any { key -> line.startsWith(key) }
+            }
+            val header = """
+    mixed-port: 7890
+    allow-lan: true
+    bind-address: "*"
+    external-controller: 0.0.0.0:9090
+    log-level: info
+    """.trimIndent()
+            return header + "\n" + filteredLines.joinToString("\n")
         }
-        val header = """
-mixed-port: 7890
-allow-lan: true
-bind-address: "*"
-external-controller: 0.0.0.0:9090
-log-level: info
-""".trimIndent()
-        return header + "\n" + filteredLines.joinToString("\n")
-    }
+//     fun buildFromYaml(rawYaml: String): String {
+//         val filteredLines = rawYaml.lines().filterNot { line ->
+//             val t = line.trimStart()
+//             t.startsWith("port:") ||
+//                 t.startsWith("socks-port:") ||
+//                 t.startsWith("mixed-port:") ||
+//                 t.startsWith("allow-lan:") ||
+//                 t.startsWith("external-controller:")
+//         }
+//         val header = """
+// mixed-port: 7890
+// allow-lan: true
+// bind-address: "*"
+// external-controller: 0.0.0.0:9090
+// log-level: info
+// """.trimIndent()
+//         return header + "\n" + filteredLines.joinToString("\n")
+//     }
 
     fun buildFromLinks(rawText: String): String {
         val lines = rawText.lines().map { it.trim() }.filter { it.isNotEmpty() }

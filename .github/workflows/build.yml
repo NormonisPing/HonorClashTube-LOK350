@@ -45,5 +45,15 @@ jobs:
           name: honor-clashtube-apk
           path: app/build/outputs/apk/debug/app-debug.apk
 
-
+      - name: Download Mihomo (Clash Meta) Android Binaries
+        run: |
+          mkdir -p app/src/main/jniLibs/arm64-v8a app/src/main/jniLibs/armeabi-v7a app/src/main/assets
+          RELEASE_JSON=$(curl -sL https://api.github.com/repos/MetaCubeX/mihomo/releases/latest)
+          ARM64_URL=$(echo "$RELEASE_JSON" | jq -r '.assets[] | select(.name | test("^mihomo-android-arm64-v8-v[0-9.]+\\.gz$")) | .browser_download_url' | head -n 1)
+          ARMV7_URL=$(echo "$RELEASE_JSON" | jq -r '.assets[] | select(.name | test("^mihomo-android-armv7-v[0-9.]+\\.gz$")) | .browser_download_url' | head -n 1)
+          curl -sL "$ARM64_URL" | gunzip > app/src/main/jniLibs/arm64-v8a/libmihomo.so
+          curl -sL "$ARMV7_URL" | gunzip > app/src/main/jniLibs/armeabi-v7a/libmihomo.so
+          chmod +x app/src/main/jniLibs/arm64-v8a/libmihomo.so app/src/main/jniLibs/armeabi-v7a/libmihomo.so
+          curl -sL "https://github.com/MetaCubeX/meta-rules-dat/releases/latest/download/country.mmdb" -o app/src/main/assets/Country.mmdb
+          ls -lh app/src/main/jniLibs/*/libmihomo.so app/src/main/assets/Country.mmdb
           

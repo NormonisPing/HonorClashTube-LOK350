@@ -1,9 +1,16 @@
 package com.example.honorclashtube
 
 import android.annotation.SuppressLint
+import android.content.Context
+import android.content.Intent
+import android.net.Proxy
+import android.net.ProxyInfo
+import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -20,6 +27,10 @@ class YouTubeActivity : AppCompatActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        if (!MihomoManager.isRunning) {
+            Toast.makeText(this, "代理内核未运行，请先返回检查配置", Toast.LENGTH_LONG).show()
+        }
 
         webView = WebView(this)
         setContentView(webView)
@@ -40,10 +51,21 @@ class YouTubeActivity : AppCompatActivity() {
             }
         }
 
-        webView.webViewClient = WebViewClient()
+        webView.webViewClient = object : WebViewClient() {
+            override fun onReceivedError(
+                view: WebView?,
+                request: WebResourceRequest?,
+                error: WebResourceError?
+            ) {
+                if (request?.isForMainFrame == true) {
+                    val desc = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) error?.description else "加载失败"
+                    Toast.makeText(this@YouTubeActivity, "页面加载失败: $desc", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
         webView.webChromeClient = WebChromeClient()
 
-        // 将 WebView 独立路由到本机 Mihomo 代理 (127.0.0.1:7890)
+        // 优先使用标准接口，不支持则自动降级为 Android 9 反射代理注入
         if (WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) {
             val proxyConfig = ProxyConfig.Builder()
                 .addProxyRule("http://127.0.0.1:7890")
@@ -51,13 +73,57 @@ class YouTubeActivity : AppCompatActivity() {
                 .addBypassRule("localhost")
                 .build()
             ProxyController.getInstance().setProxyOverride(proxyConfig, { it.run() }) {
-                runOnUiThread {
-                    webView.loadUrl(targetUrl)
-                }
+                runOnUiThread { webView.loadUrl(targetUrl) }
             }
         } else {
-            Toast.makeText(this, "当前系统 WebView 不支持独立代理，尝试直连加载", Toast.LENGTH_LONG).show()
+            val ok = setWebViewProxyLegacy("127.0.0.1", 7890)
+            Toast.makeText(
+                this,
+                if (ok) "已启用兼容模式代理 (127.0.0.1:7890)" else "代理注入失败，尝试加载",
+                Toast.LENGTH_SHORT
+            ).show()
             webView.loadUrl(targetUrl)
+        }
+    }
+
+    @SuppressLint("PrivateApi", "DiscouragedPrivateApi")
+    private fun setWebViewProxyLegacy(host: String, port: Int): Boolean {
+        return try {
+            System.setProperty("http.proxyHost", host)
+            System.setProperty("http.proxyPort", port.toString())
+            System.setProperty("https.proxyHost", host)
+            System.setProperty("https.proxyPort", port.toString())
+
+            val appContext = applicationContext
+            val appClass = Class.forName("android.app.Application")
+            val loadedApkField = appClass.getDeclaredField("mLoadedApk").apply { isAccessible = true }
+            val loadedApk = loadedApkField.get(appContext)
+            val loadedApkClass = Class.forName("android.app.LoadedApk")
+            val receiversField = loadedApkClass.getDeclaredField("mReceivers").apply { isAccessible = true }
+            val receivers = receiversField.get(loadedApk) as Map<*, *>
+
+            for (receiverMap in receivers.values) {
+                val map = receiverMap as? Map<*, *> ?: continue
+                for (rec in map.keys) {
+                    val clazz = rec?.javaClass ?: continue
+                    if (clazz.name.contains("ProxyChangeListener")) {
+                        val onReceiveMethod = clazz.getDeclaredMethod(
+                            "onReceive",
+                            Context::class.java,
+                            Intent::class.java
+                        )
+                        val intent = Intent(Proxy.PROXY_CHANGE_ACTION)
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                            val proxyInfo = ProxyInfo.buildDirectProxy(host, port)
+                            intent.putExtra("android.intent.extra.PROXY_INFO", proxyInfo)
+                        }
+                        onReceiveMethod.invoke(rec, appContext, intent)
+                    }
+                }
+            }
+            true
+        } catch (_: Throwable) {
+            false
         }
     }
 

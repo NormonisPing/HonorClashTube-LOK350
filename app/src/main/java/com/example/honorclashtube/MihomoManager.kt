@@ -21,6 +21,22 @@ object MihomoManager {
 
     fun getRecentLogs(): String = logLines.takeLast(15).joinToString("\n")
 
+    private fun ensureMmdbExists(context: Context, dir: File) {
+        val mmdbFile = File(dir, "Country.mmdb")
+        if (!mmdbFile.exists() || mmdbFile.length() < 100_000) {
+            try {
+                context.assets.open("Country.mmdb").use { input ->
+                    mmdbFile.outputStream().use { output ->
+                        input.copyTo(output)
+                    }
+                }
+                appendLog("已自动释放内置 Country.mmdb 数据库")
+            } catch (t: Throwable) {
+                appendLog("释放 Country.mmdb 失败: ${t.message}")
+            }
+        }
+    }
+
     @Synchronized
     fun start(context: Context): Boolean {
         stop()
@@ -29,6 +45,9 @@ object MihomoManager {
             appendLog("尚未保存代理配置，请先通过手机浏览器配置")
             return false
         }
+
+        val workDir = configFile.parentFile!!
+        ensureMmdbExists(context, workDir)
 
         val binFile = File(context.applicationInfo.nativeLibraryDir, "libmihomo.so")
         if (!binFile.exists()) {
@@ -39,7 +58,7 @@ object MihomoManager {
         return try {
             val pb = ProcessBuilder(
                 binFile.absolutePath,
-                "-d", configFile.parentFile!!.absolutePath,
+                "-d", workDir.absolutePath,
                 "-f", configFile.absolutePath
             )
             pb.redirectErrorStream(true)

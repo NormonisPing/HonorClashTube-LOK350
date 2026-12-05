@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#0F1115"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="40dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="荣耀智慧屏 · FlClash 内核 + YouTube"
+        android:textColor="#FFFFFF"
+        android:textSize="32sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tv_proxy_status"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="代理状态：等待配置"
+        android:textColor="#4DA3FF"
+        android:textSize="22sp" />
+
+    <TextView
+        android:id="@+id/tv_web_url"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:text="手机/电脑浏览器打开：http://获取中:8899"
+        android:textColor="#FFD166"
+        android:textSize="22sp" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="支持：机场订阅链接 (URL) · 本地 YAML 配置 · 单条节点链接 (vmess/vless/trojan/ss)"
+        android:textColor="#A0A8B8"
+        android:textSize="16sp" />
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="36dp"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btn_youtube_tv"
+            android:layout_width="220dp"
+            android:layout_height="64dp"
+            android:layout_marginEnd="20dp"
+            android:backgroundTint="#E50914"
+            android:focusable="true"
+            android:text="打开 YouTube (TV版)"
+            android:textColor="#FFFFFF"
+            android:textSize="18sp" />
+
+        <Button
+            android:id="@+id/btn_youtube_web"
+            android:layout_width="220dp"
+            android:layout_height="64dp"
+            android:layout_marginEnd="20dp"
+            android:backgroundTint="#2B3240"
+            android:focusable="true"
+            android:text="打开 YouTube (网页版)"
+            android:textColor="#FFFFFF"
+            android:textSize="18sp" />
+
+        <Button
+            android:id="@+id/btn_restart_core"
+            android:layout_width="180dp"
+            android:layout_height="64dp"
+            android:backgroundTint="#2B3240"
+            android:focusable="true"
+            android:text="重启代理内核"
+            android:textColor="#FFFFFF"
+            android:textSize="18sp" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tv_log_preview"
+        android:layout_width="match_parent"
+        android:layout_height="120dp"
+        android:layout_marginTop="28dp"
+        android:background="#181C24"
+        android:padding="12dp"
+        android:text="内核日志将显示在此处..."
+        android:textColor="#8E98A8"
+        android:textSize="13sp" />
+</LinearLayout>
